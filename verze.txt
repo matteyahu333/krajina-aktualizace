@@ -1,0 +1,6 @@
+cislo 4
+jmeno 0.4
+zaklad 4
+velikost 147793
+sha256 e20cf5f705dafc7145c0da7cc90679372cf45fd0176d22a6321a3c61a8ccfa88
+podpis MEUCIQDJxe1hO7bqJGEEJXe0MBU3uBf6KJuFlAWSHDsep5/8xwIgWtJGSVu2sUl65HivtnvFznUoBfPyBVCx15yggNkYVPw=
