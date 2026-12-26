@@ -1,6 +1,6 @@
-cislo 8
-jmeno 0.8
+cislo 9
+jmeno 0.9
 zaklad 4
-velikost 309718
-sha256 82667bf22aa2dd44e6b799fac3d9bd13c3e6a3d0f35d308dd180cb4c19c9d18e
-podpis MEQCIAvDNmtlRpEdyVRKHbp0ADjWCFDabKXuBnXD0oBGP9kNAiA3mUf1BgkOiKjX21i1w5nOeWTobsa8eUHumnP/3KOsag==
+velikost 310280
+sha256 fdfe11368bfb845057b4679d2e21705e468d2928174a9dacf93dc0f980f9a537
+podpis MEQCICEFVzvSNp7A6suh239zoYv3jmWrHA+M72h/RA/5oHPNAiBdSB3aQl8mTD3uJN4PsF7l8Uhx8yALfOd1K3Z3AJ7qXw==
