@@ -1,6 +1,6 @@
-cislo 7
-jmeno 0.7
+cislo 8
+jmeno 0.8
 zaklad 4
-velikost 281120
-sha256 22ccd3c47fe6c5da3629ba94d54bdf3b9a857a28fe13bc4f8907e7dd60a422b4
-podpis MEUCIQDSS9UFCK4il66Bs1CkQsmDnI7gxOcrMHkNvmM5fj44ywIgbzwRseJU11JVjUJaGbFMAMIOVjj8JMypwBG2ZiJpKOQ=
+velikost 309718
+sha256 82667bf22aa2dd44e6b799fac3d9bd13c3e6a3d0f35d308dd180cb4c19c9d18e
+podpis MEQCIAvDNmtlRpEdyVRKHbp0ADjWCFDabKXuBnXD0oBGP9kNAiA3mUf1BgkOiKjX21i1w5nOeWTobsa8eUHumnP/3KOsag==
