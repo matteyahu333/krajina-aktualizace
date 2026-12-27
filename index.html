@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- Volani domu z telefonu. Stranka je verejna, klic televize je jen v adrese za mrizkou a prohlizec ho nikam neposila. -->
+<html lang="cs"><head><meta charset="utf-8"><title>Domů</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f7f5f1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;media-src blob: mediastream:;connect-src https://ntfy.sh wss://0.peerjs.com ws://127.0.0.1:* http://127.0.0.1:*">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f8a4c'/%3E%3Cpath d='M12 33 32 15l20 18v17H12z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f1,#16171b);--ink:light-dark(#1b1b1d,#f4f1ea);--tl:light-dark(#e4dfd6,#2b2d34);--ok:#1f8a4c;--ne:#c8372d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.4 system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center}
+main{width:min(100%,430px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:calc(28px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:36px;line-height:1.1}
+#stav{display:flex;gap:9px;align-items:center;font-size:18px;min-height:28px}#stav::before{content:"";width:12px;height:12px;flex:none;border-radius:50%;background:#9a968e}
+[data-tv=ano] #stav::before{background:var(--ok)}
+.ja{flex:1;display:grid;place-items:center;width:100%;min-height:220px}
+video{width:min(66vw,250px);aspect-ratio:3/4;object-fit:cover;border-radius:26px;background:#000;display:none}
+video.zrcadlo{transform:scaleX(-1)}[data-kamera=ano] video{display:block}[data-kamera=ano] #zprava{display:none}
+#zprava{font-size:19px;max-width:24ch;white-space:pre-line}
+#cas{font-size:34px;font-variant-numeric:tabular-nums;min-height:48px}
+button,input{font:700 18px system-ui,sans-serif;width:100%;min-height:58px;border:0;border-radius:18px;padding:0 18px;background:var(--tl);color:var(--ink)}
+button{cursor:pointer;margin-top:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button:focus-visible,input:focus-visible{outline:3px solid #2f6fe0;outline-offset:2px}button:disabled{opacity:.4}[hidden]{display:none!important}
+#volat{background:var(--ok);color:#fff}#zavesit{background:var(--ne);color:#fff}
+#hned{position:relative;overflow:hidden;isolation:isolate}#hned::before{content:"";position:absolute;inset:0;background:var(--ne);transform:scaleX(0);transform-origin:0 0;z-index:-1;transition:transform .2s}
+#hned.drzi{color:#fff}#hned.drzi::before{transform:none;transition:transform 1s linear}
+#napoveda{font-size:15px;min-height:2.8em;margin-top:10px}label{width:100%;text-align:left;font-size:15px}label input{margin-top:6px;font-weight:500}
+@media(prefers-reduced-motion:reduce){#hned::before{transition-timing-function:steps(4)!important}}
+</style></head><body data-tv="ne">
+<main><h1 id="nadpis"></h1><div id="stav" role="status"></div>
+<div class="ja"><video id="ja" autoplay playsinline muted></video><p id="zprava" aria-live="polite"></p></div>
+<div id="cas"></div>
+<label id="jmenoL"><span id="jmenoT"></span><input id="jmeno" maxlength="24" autocomplete="given-name"></label>
+<button id="volat"></button><button id="hned"></button>
+<button id="kamera" hidden></button><button id="otoc" hidden></button><button id="zavesit" hidden></button>
+<p id="napoveda"></p><audio id="zvuk" autoplay></audio></main>
+<script>{
+const $=i=>document.getElementById(i),B=document.body;
+const TEXTY={
+cs:{nadpis:'Domů',hledam:'Zjišťuji, jestli je televize zapnutá',zapnuta:'Televize je zapnutá',nic:'Televize je vypnutá nebo bez internetu',obsazeno:'Televize už má jiný hovor',jmeno:'Jak se má na televizi ukázat, kdo volá',volat:'Zavolat',hned:'Promluvit hned (podrž)',hnedT:'Promluvit hned se ozve z televize bez čekání, až to někdo přijme.',kamera1:'Ukázat kameru',kamera0:'Vypnout kameru',otoc:'Otočit kameru',zavesit:'Zavěsit',zrusit:'Zrušit volání',spojuji:'Spojuji s televizí',zvoni:'Televize vyzvání',mluv:'Mluv, z televize je tě slyšet',mluvT:'Ty domov uslyšíš, až to někdo přijme.',hovor:'Probíhá hovor',konec:'Hovor skončil',neprijato:'Nikdo to nepřijal',odmitnuto:'Hovor teď nemůžou přijmout',spojeni:'Spojení se nepodařilo.\nZkus to na jiné síti.',bezMikrofonu:'Slyší tě, ale mikrofon televize nejde zapnout',mikrofon:'Povol téhle stránce mikrofon',kameraNe:'Povol téhle stránce kameru',klic:'Na televizi otevři Nastavení, Volání z mobilu a namiř fotoaparát na čtverec',plocha:'Přidej si stránku na plochu, ať ji máš po ruce.',sit:'Telefon není připojený k internetu',nekdo:'Rodina',stare:'Prohlížeč je moc starý, aktualizuj ho'},
+it:{nadpis:'Casa',hledam:'Controllo se il TV è acceso',zapnuta:'Il TV è acceso',nic:'Il TV è spento o senza internet',obsazeno:'Il TV è già in chiamata',jmeno:'Il nome da mostrare sul TV',volat:'Chiama',hned:'Parla subito (tieni premuto)',hnedT:'Con Parla subito la tua voce esce dal TV senza aspettare la risposta.',kamera1:'Mostra la fotocamera',kamera0:'Spegni la fotocamera',otoc:'Gira la fotocamera',zavesit:'Riaggancia',zrusit:'Annulla',spojuji:'Mi collego al TV',zvoni:'Il TV sta squillando',mluv:'Parla, ti sentono dal TV',mluvT:'Sentirai casa quando qualcuno risponde.',hovor:'Chiamata in corso',konec:'Chiamata terminata',neprijato:'Nessuno ha risposto',odmitnuto:'Ora non possono rispondere',spojeni:'Collegamento non riuscito.\nProva un’altra rete.',bezMikrofonu:'Ti sentono, ma il microfono del TV non si accende',mikrofon:'Consenti il microfono a questa pagina',kameraNe:'Consenti la fotocamera a questa pagina',klic:'Sul TV apri Impostazioni, Chiamate dal telefono e inquadra il codice',plocha:'Aggiungi la pagina alla schermata Home.',sit:'Il telefono non è connesso a internet',nekdo:'Famiglia',stare:'Il browser è troppo vecchio, aggiornalo'},
+en:{nadpis:'Home',hledam:'Checking whether the TV is on',zapnuta:'The TV is on',nic:'The TV is off or offline',obsazeno:'The TV is already in a call',jmeno:'The name to show on the TV',volat:'Call',hned:'Speak now (hold)',hnedT:'Speak now plays your voice from the TV without waiting for an answer.',kamera1:'Show camera',kamera0:'Turn camera off',otoc:'Flip camera',zavesit:'Hang up',zrusit:'Cancel call',spojuji:'Connecting to the TV',zvoni:'The TV is ringing',mluv:'Speak, they can hear you from the TV',mluvT:'You’ll hear home once someone answers.',hovor:'In a call',konec:'Call ended',neprijato:'Nobody answered',odmitnuto:'They can’t answer right now',spojeni:'Couldn’t connect.\nTry another network.',bezMikrofonu:'They can hear you, but the TV microphone won’t turn on',mikrofon:'Allow this page to use the microphone',kameraNe:'Allow this page to use the camera',klic:'On the TV open Settings, Calls from a phone and point your camera at the code',plocha:'Add this page to your home screen.',sit:'The phone is offline',nekdo:'Family',stare:'This browser is too old, please update it'}};
+const J=(navigator.language||'cs').slice(0,2),T=TEXTY[J]||(J=='sk'?TEXTY.cs:TEXTY.en);document.documentElement.lang=TEXTY[J]?J:J=='sk'?'cs':'en';
+const mistni=/^(127\.0\.0\.1|localhost)$/.test(location.hostname),NTFY=mistni&&new URLSearchParams(location.search).get('ntfy')||'https://ntfy.sh',PEER=NTFY=='https://ntfy.sh'?'wss://0.peerjs.com/':NTFY.replace('http','ws')+'/';
+let uloz={};try{uloz=localStorage}catch{}
+const klic=/^#([\w-]{22})$/.exec(location.hash)?.[1]||(/^[\w-]{22}$/.test(uloz.klic||'')?uloz.klic:'');
+if(klic)try{uloz.klic=klic;if(!location.hash)history.replaceState(null,'','#'+klic)}catch{}
+addEventListener('hashchange',()=>location.reload());
+// ---------- sifrovani; stejne jako Volani.java ----------
+const enc=new TextEncoder(),dec=new TextDecoder(),hash=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+const na64=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')},z64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const proud=async(b,p)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(p)).arrayBuffer());
+let aes,tema,es,cislo='',ohlas=0,posun=0;
+async function sifruj(s){const iv=crypto.getRandomValues(new Uint8Array(12)),d=await proud(enc.encode(s),new CompressionStream('deflate-raw')),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode('telefon')},aes,d)),v=new Uint8Array(12+c.length);v.set(iv);v.set(c,12);return na64(v)}
+async function rozsifruj(s){const b=z64(s);return dec.decode(await proud(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode('televize')},aes,b.slice(12)),new DecompressionStream('deflate-raw')))}
+// ---------- obrazovka ----------
+let stavTv='hledam',hovor=null;
+function tv(s){stavTv=s;B.dataset.tv=s=='zapnuta'?'ano':'ne';kresli()}
+function kresli(){const h=hovor;
+ $('stav').textContent=!klic?T.nic:!navigator.onLine?T.sit:h?h.prijato?T.hovor:h.hned&&h.spojeno?T.mluv:h.zvoni?T.zvoni:T.spojuji:T[stavTv];if(!klic)$('stav').style.display='none';
+ $('volat').hidden=$('hned').hidden=$('jmenoL').hidden=!!h||!klic;$('volat').disabled=$('hned').disabled=stavTv!='zapnuta';
+ $('zavesit').hidden=!h;$('zavesit').textContent=h&&(h.prijato||h.hned)?T.zavesit:T.zrusit;$('kamera').hidden=!(h&&(h.prijato||h.hned&&h.spojeno));$('kamera').textContent=h?.kamera?T.kamera0:T.kamera1;$('otoc').hidden=!h?.kamera;
+ B.dataset.kamera=h?.kamera?'ano':'ne';$('napoveda').textContent=!klic?'':h?h.hned&&!h.prijato&&h.spojeno?T.mluvT:'':T.hnedT+' '+(matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':T.plocha);
+ if(!h)$('cas').textContent=''}
+const rekni=s=>{$('zprava').textContent=s||''};
+// ---------- je televize zapnuta? ----------
+// Televize se ozve pri zapnuti, vypnuti, hovoru a jednou za deset minut. Zpravy z webu ntfy nebere, stranka je odtud jen cte.
+const CERSTVE=12*60;
+function posud(s){const v=Date.now()/1000+posun-ohlas;if(!hovor)tv(s=='vypnuta'||v>CERSTVE?'nic':s=='volno'?'zapnuta':'obsazeno')}
+let posledni='vypnuta',ticho;
+function poslouchej(){if(!tema)return;es?.close();es=new EventSource(NTFY+'/'+tema+'/sse?since='+CERSTVE+'s');clearTimeout(ticho);ticho=setTimeout(()=>posud(posledni),5000);
+ es.addEventListener('open',e=>{try{posun=JSON.parse(e.data).time-Date.now()/1000}catch{}});
+ es.addEventListener('message',async e=>{let r,m;try{m=JSON.parse(e.data);r=(await rozsifruj(m.message)).split('\n')}catch{return}
+  if(r[0]=='stav'&&m.time>=ohlas){ohlas=m.time;posledni=r[1];if(r[2])cislo=r[2];posud(posledni)}
+  if(r[0]=='odpoved'&&hovor?.id==r[1]&&!hovor.zvoni){hovor.zvoni=true;hovor.linka?.close();kresli();try{await hovor.pc.setRemoteDescription({type:'answer',sdp:r.slice(2).join('\n')})}catch{zaves('spojeni')}}
+  if(r[0]=='konec'&&hovor?.id==r[1])zaves(r[2],true)})}
+/** Zadost o hovor jde pres PeerJS, sluzbu pro spojovani hovoru z prohlizece. */
+function zadej(h,meta){return new Promise((ok,ne)=>{const w=h.linka=new WebSocket(PEER+'peerjs?key=peerjs&id='+crypto.randomUUID()+'&token='+na64(crypto.getRandomValues(new Uint8Array(9)))+'&version=1.5.4');
+ w.onmessage=e=>{let z;try{z=JSON.parse(e.data)}catch{return}
+  if(z.type=='OPEN'){w.send(JSON.stringify({type:'OFFER',dst:tema,payload:{sdp:{type:'offer',sdp:h.pc.localDescription.sdp},type:'media',connectionId:'mc_'+h.id,metadata:meta,browser:'chrome'}}));ok()}
+  if(z.type=='EXPIRE'&&hovor==h&&!h.zvoni){posledni='vypnuta';zaves('nic',true);tv('nic')}};w.onerror=ne})}
+// ---------- hovor ----------
+async function sebrano(p){if(p.iceGatheringState=='complete')return;await new Promise(h=>{p.addEventListener('icegatheringstatechange',()=>p.iceGatheringState=='complete'&&h());setTimeout(h,2500)})}
+function jen(t,typy){const c=RTCRtpReceiver.getCapabilities?.(t.receiver.track.kind)?.codecs.filter(x=>typy.includes(x.mimeType.toLowerCase()));if(c?.length&&t.setCodecPreferences)try{t.setCodecPreferences(c)}catch{}}
+async function zavolej(hned){
+ if(hovor||!klic)return;rekni('');
+ const h=hovor={id:na64(crypto.getRandomValues(new Uint8Array(9))),hned};kresli();
+ try{h.zvuk=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{if(hovor==h){zaves('',true);rekni(T.mikrofon)}return}
+ if(hovor!=h){h.zvuk.getTracks().forEach(t=>t.stop());return}
+ try{uloz.jmeno=$('jmeno').value.trim()}catch{}
+ try{h.zamek=await navigator.wakeLock?.request('screen')}catch{}
+ try{
+  const p=h.pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]});
+  jen(p.addTransceiver(h.zvuk.getAudioTracks()[0],{direction:'sendrecv'}),['audio/opus']);
+  h.obraz=p.addTransceiver('video',{direction:'sendonly'});jen(h.obraz,['video/h264','video/vp8']);
+  h.kanal=p.createDataChannel('r');h.kanal.onmessage=e=>zKanalu(h,e.data);h.kanal.onopen=()=>{h.spojeno=true;if(hovor==h)kresli()};
+  p.ontrack=e=>{if(e.track.kind=='audio')$('zvuk').srcObject=new MediaStream([e.track])};
+  p.onconnectionstatechange=()=>{if(hovor!=h)return;clearTimeout(h.ztraceno);if(p.connectionState=='failed')zaves('spojeni');if(p.connectionState=='disconnected')h.ztraceno=setTimeout(()=>hovor==h&&zaves('spojeni'),8000)};
+  await p.setLocalDescription(await p.createOffer());await sebrano(p);if(hovor!=h)return;
+  await zadej(h,await sifruj(['volam',cislo,h.id,hned?1:0,(uloz.jmeno||T.nekdo).replace(/\s+/g,' '),na64(await hash(h.pc.localDescription.sdp))].join('\n')));
+  setTimeout(()=>{if(hovor==h&&!h.spojeno)zaves('spojeni')},25000);
+ }catch{if(hovor==h){zaves('spojeni')}}
+}
+function zKanalu(h,z){if(hovor!=h)return;
+ if(z=='prijato'){h.prijato=true;h.od=Date.now();navigator.vibrate?.(60);kresli();h.tik=setInterval(()=>{const s=Math.floor((Date.now()-h.od)/1000);$('cas').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250)}
+ if(z=='mikrofon 0')rekni(T.bezMikrofonu);if(z.startsWith('konec'))zaves(z.slice(6)||'konec',true)}
+function zaves(proc,odTv){const h=hovor;if(!h)return;hovor=null;
+ if(!odTv)try{h.kanal?.send('konec')}catch{}
+ h.linka?.close();
+ clearInterval(h.tik);[h.zvuk,h.video].forEach(s=>s?.getTracks().forEach(t=>t.stop()));h.zamek?.release().catch(()=>{});setTimeout(()=>h.pc?.close(),300);$('ja').srcObject=null;
+ rekni(proc=='zrusit'||proc=='nic'?'':proc?h.prijato?T.konec:T[proc=='zavesil'?'konec':proc]||T.konec:'');kresli();posud(posledni)}
+async function kamera(kam){const h=hovor;if(!h)return;$('kamera').disabled=$('otoc').disabled=true;
+ try{if(!kam){h.video?.getTracks().forEach(t=>t.stop());h.kamera=null;await h.obraz.sender.replaceTrack(null);h.kanal.send('kamera 0')}
+ else{h.video?.getTracks().forEach(t=>t.stop());const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:kam,width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}});if(hovor!=h){s.getTracks().forEach(t=>t.stop());return}
+  h.video=s;h.kamera=kam;$('ja').srcObject=s;$('ja').className=kam=='user'?'zrcadlo':'';await h.obraz.sender.replaceTrack(s.getVideoTracks()[0]);h.kanal.send('kamera 1')}}
+ catch{h.kamera=null;try{h.kanal.send('kamera 0')}catch{}rekni(T.kameraNe)}
+ $('kamera').disabled=$('otoc').disabled=false;kresli()}
+$('volat').onclick=()=>zavolej(false);$('zavesit').onclick=()=>zaves(hovor?.prijato||hovor?.hned?'konec':'zrusit');
+$('kamera').onclick=()=>kamera(hovor?.kamera?null:'user');$('otoc').onclick=()=>kamera(hovor?.kamera=='user'?'environment':'user');
+{const b=$('hned');let c;const pust=()=>{clearTimeout(c);c=0;b.classList.remove('drzi')},drz=()=>{if(b.disabled||c)return;b.classList.add('drzi');c=setTimeout(()=>{pust();navigator.vibrate?.(80);zavolej(true)},1000)};
+b.onpointerdown=drz;b.onpointerup=b.onpointerleave=b.onpointercancel=b.onblur=pust;b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();drz()}};b.onkeyup=pust}
+addEventListener('pagehide',()=>{if(hovor)zaves('konec')});addEventListener('online',()=>{kresli();if(tema)poslouchej()});addEventListener('offline',kresli);
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(!hovor)poslouchej();if(hovor)try{hovor.zamek=await navigator.wakeLock?.request('screen')}catch{}});setInterval(()=>ohlas&&posud(posledni),30000);
+for(const i of ['nadpis','volat','hned','otoc'])$(i).textContent=T[i];$('jmenoT').textContent=T.jmeno;$('jmeno').value=uloz.jmeno||'';$('jmeno').onchange=()=>{try{uloz.jmeno=$('jmeno').value.trim()}catch{}};document.title=T.nadpis;
+if(!klic)rekni(T.klic);kresli();
+(async()=>{if(!klic)return;if(!self.CompressionStream||!self.RTCPeerConnection||!crypto.subtle){rekni(T.stare);return}
+ aes=await crypto.subtle.importKey('raw',await hash('klic '+klic),'AES-GCM',false,['encrypt','decrypt']);tema='krajina-'+[...await hash('tema '+klic)].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');poslouchej()})();
+}</script></body></html>
